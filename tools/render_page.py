@@ -10,6 +10,7 @@ from tools.adscrawl_client import (
     normalize_selector,
     normalize_timeout_ms,
     normalize_wait_until,
+    capture_options,
     post_json,
     validate_target_url,
 )
@@ -28,10 +29,13 @@ class RenderPageTool(Tool):
 
             payload: dict[str, Any] = {
                 "url": url,
-                "contentMode": content_mode,
                 "waitUntil": wait_until,
                 "timeoutMs": timeout_ms,
             }
+            options = capture_options(tool_parameters)
+            payload.update(options)
+            if "formats" not in options:
+                payload["contentMode"] = content_mode
             if selector:
                 payload["selector"] = selector
 
@@ -42,13 +46,16 @@ class RenderPageTool(Tool):
                 timeout_ms,
             )
             text = result.decode("utf-8", errors="replace")
-            if content_mode == "json":
+            if content_mode == "json" or "formats" in options:
                 try:
                     parsed = json.loads(text)
                 except json.JSONDecodeError:
                     raise AdsCrawlClientError("AdsCrawl returned an invalid JSON response.") from None
+                if not isinstance(parsed, dict):
+                    raise AdsCrawlClientError("AdsCrawl JSON output must be an object.")
                 yield self.create_json_message(
-                    {"url": url, "content_mode": content_mode, "content_type": content_type, "result": parsed}
+                    {"url": url, "content_mode": "formats" if "formats" in options else content_mode,
+                     "content_type": content_type, "result": parsed}
                 )
                 return
             if not text.strip():

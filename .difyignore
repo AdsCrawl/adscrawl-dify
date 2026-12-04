@@ -16,3 +16,4 @@ Thumbs.db
 *.difypkg
 GUIDE.md
 pyproject.toml
+tests/

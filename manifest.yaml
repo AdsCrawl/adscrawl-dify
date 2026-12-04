@@ -1,4 +1,4 @@
-version: 0.0.1
+version: 0.0.2
 type: plugin
 author: adscrawl
 name: adscrawl
@@ -8,8 +8,8 @@ label:
   en_US: AdsCrawl
   zh_Hans: AdsCrawl
 description:
-  en_US: Render public web pages as HTML, Markdown, or article JSON, and extract structured fields with AdsCrawl.
-  zh_Hans: 使用 AdsCrawl 将公开网页渲染为 HTML、Markdown 或文章 JSON，并抽取结构化字段。
+  en_US: Render public web pages as HTML, Markdown, or structured JSON, and extract structured fields with AdsCrawl.
+  zh_Hans: 使用 AdsCrawl 将公开网页渲染为 HTML、Markdown 或结构化 JSON，并抽取结构化字段。
 icon: icon.svg
 icon_dark: icon-dark.svg
 resource:

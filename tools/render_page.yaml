@@ -6,8 +6,8 @@ identity:
     zh_Hans: 渲染网页
 description:
   human:
-    en_US: Render a public HTTP(S) page as HTML, readable Markdown, or article JSON using AdsCrawl.
-    zh_Hans: 使用 AdsCrawl 将公开 HTTP(S) 页面渲染为 HTML、可读 Markdown 或文章 JSON。
+    en_US: Render a public HTTP(S) page as HTML, readable Markdown, or structured JSON using AdsCrawl.
+    zh_Hans: 使用 AdsCrawl 将公开 HTTP(S) 页面渲染为 HTML、可读 Markdown 或结构化 JSON。
   llm: >-
     Render a public web page with AdsCrawl's browser-backed POST /html API. Use only pages you are authorized to access. Choose html, markdown, or json; markdown is usually best for reading. A CSS selector is optional and can focus the response on one page element. Requests may consume AdsCrawl credits. Do not include passwords, API keys, cookies, or other secrets in the URL.
 parameters:
@@ -37,15 +37,15 @@ parameters:
           zh_Hans: HTML
       - value: json
         label:
-          en_US: Article JSON
-          zh_Hans: 文章 JSON
+          en_US: Structured JSON
+          zh_Hans: 结构化 JSON
     label:
       en_US: Output format
       zh_Hans: 输出格式
     human_description:
-      en_US: Choose HTML, readable Markdown, or structured article JSON.
-      zh_Hans: 选择 HTML、可读 Markdown 或结构化文章 JSON。
-    llm_description: Select markdown for readable article content, html for page markup, or json for the Readability article fields.
+      en_US: Choose a single format. Ignored when formats_json is supplied.
+      zh_Hans: 选择单一输出格式；提供 formats_json 时使用该组合配置。
+    llm_description: Select markdown for page Markdown, html for page markup, or json for a page-dependent JSON object, without fixed article fields.
     form: llm
   - name: selector
     type: string
@@ -56,7 +56,7 @@ parameters:
     human_description:
       en_US: Optional CSS selector to wait for and focus extraction on a single element.
       zh_Hans: 可选 CSS 选择器，用于等待并聚焦提取单个元素。
-    llm_description: Optional CSS selector, up to 512 characters. Leave empty to process the page. For content_mode=html, only the matched element's HTML is returned; markdown and json run Readability on that element.
+    llm_description: Optional CSS selector, up to 512 characters. Leave empty to process the page. For content_mode=html, only the matched element's HTML is returned; extraction is scoped to that element. Markdown defaults to page mode.
     form: llm
   - name: wait_until
     type: select
@@ -96,6 +96,82 @@ parameters:
       en_US: Navigation timeout from 1,000 to 90,000 milliseconds.
       zh_Hans: 导航超时时间，范围为 1,000 至 90,000 毫秒。
     llm_description: Maximum page-navigation time in milliseconds. Must be from 1000 to 90000; defaults to 60000.
+    form: llm
+  - name: formats_json
+    type: string
+    required: false
+    label:
+      en_US: Combined formats (JSON)
+      zh_Hans: 组合格式（JSON）
+    human_description:
+      en_US: "Optional JSON array of formats; replaces content_mode. Supports html, markdown, json, screenshot, and one object with type json, prompt and schema."
+      zh_Hans: "可选格式 JSON 数组，替代 content_mode；支持 html、markdown、json、screenshot 和一个含 type: json、prompt、schema 的对象。"
+    llm_description: "Optional JSON array of formats; replaces content_mode. Supports html, markdown, json, screenshot, and one object with type json, prompt and schema."
+    form: llm
+  - name: extraction_mode
+    type: select
+    required: false
+    label:
+      en_US: Markdown extraction mode
+      zh_Hans: Markdown 提取模式
+    human_description:
+      en_US: "Choose page for general page content or article for an article body. With formats_json, include markdown to use this option."
+      zh_Hans: "普通页面使用 page，文章正文使用 article；组合格式中需要包含 markdown。"
+    llm_description: "Choose page for general page content or article for an article body. With formats_json, include markdown to use this option."
+    form: llm
+    options:
+      - value: page
+        label:
+          en_US: Page
+          zh_Hans: 页面
+      - value: article
+        label:
+          en_US: Article
+          zh_Hans: 文章
+  - name: only_main_content
+    type: boolean
+    required: false
+    label:
+      en_US: Only main content
+      zh_Hans: 仅主要内容
+    human_description:
+      en_US: "Applies to Markdown page mode. Explicit false includes surrounding page content."
+      zh_Hans: "用于 Markdown page 模式，false 包含周边页面内容。"
+    llm_description: "Applies to Markdown page mode. Explicit false includes surrounding page content."
+    form: llm
+  - name: max_age
+    type: number
+    required: false
+    label:
+      en_US: Snapshot age (ms)
+      zh_Hans: 快照有效期（毫秒）
+    human_description:
+      en_US: "Non-negative integer in milliseconds; zero bypasses snapshot reads."
+      zh_Hans: "非负整数，单位毫秒；0 跳过快照读取。"
+    llm_description: "Non-negative integer in milliseconds; zero bypasses snapshot reads."
+    form: llm
+    min: 0
+  - name: store_in_cache
+    type: boolean
+    required: false
+    label:
+      en_US: Store snapshot
+      zh_Hans: 写入快照
+    human_description:
+      en_US: "Set false to skip writing a snapshot for this request."
+      zh_Hans: "设为 false 跳过本次快照写入。"
+    llm_description: "Set false to skip writing a snapshot for this request."
+    form: llm
+  - name: full_page
+    type: boolean
+    required: false
+    label:
+      en_US: Full-page screenshot
+      zh_Hans: 整页截图
+    human_description:
+      en_US: "Applies when formats_json includes screenshot. False captures the viewport."
+      zh_Hans: "组合格式包含 screenshot 时生效；false 截取视口。"
+    llm_description: "Applies when formats_json includes screenshot. False captures the viewport."
     form: llm
 extra:
   python:

@@ -149,6 +149,54 @@ def parse_selector_schema(value: Any) -> dict[str, str]:
     return result
 
 
+def capture_options(parameters: dict[str, Any]) -> dict[str, Any]:
+    """Validate optional capture parameters without dropping explicit false/zero values."""
+    result: dict[str, Any] = {}
+    value = parameters.get("formats_json")
+    if value is not None and value != "":
+        if not isinstance(value, str) or len(value.encode("utf-8")) > 16_384:
+            raise AdsCrawlClientError("formats_json must be JSON text of at most 16 KiB.")
+        try:
+            formats = json.loads(value)
+        except json.JSONDecodeError:
+            raise AdsCrawlClientError("formats_json is not valid JSON.") from None
+        if not isinstance(formats, list) or not formats:
+            raise AdsCrawlClientError("formats_json must be a non-empty array.")
+        configured = 0
+        for item in formats:
+            if isinstance(item, str) and item in {"html", "markdown", "json", "screenshot"}:
+                continue
+            if not isinstance(item, dict) or item.get("type") != "json":
+                raise AdsCrawlClientError("Use html, markdown, json, screenshot, or a JSON configuration.")
+            configured += 1
+            if set(item) - {"type", "prompt", "schema"}:
+                raise AdsCrawlClientError("A JSON configuration accepts type, prompt and schema only.")
+            if "prompt" in item and not isinstance(item["prompt"], str):
+                raise AdsCrawlClientError("The extraction prompt must be text.")
+            if "schema" in item and not isinstance(item["schema"], dict):
+                raise AdsCrawlClientError("The extraction schema must be a JSON object.")
+        if configured > 1:
+            raise AdsCrawlClientError("Only one JSON configuration is allowed.")
+        result["formats"] = formats
+    mode = parameters.get("extraction_mode")
+    if mode is not None and mode != "":
+        if not isinstance(mode, str) or mode not in {"page", "article"}:
+            raise AdsCrawlClientError("extraction_mode must be page or article.")
+        result["extractionMode"] = mode
+    for key, api_key in {"only_main_content": "onlyMainContent", "store_in_cache": "storeInCache", "full_page": "fullPage"}.items():
+        value = parameters.get(key)
+        if value is not None and value != "":
+            if not isinstance(value, bool):
+                raise AdsCrawlClientError(f"{key} must be a boolean.")
+            result[api_key] = value
+    value = parameters.get("max_age")
+    if value is not None and value != "":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0 or (isinstance(value, float) and not value.is_integer()):
+            raise AdsCrawlClientError("max_age must be a non-negative integer in milliseconds.")
+        result["maxAge"] = int(value)
+    return result
+
+
 def post_json(path: str, payload: dict[str, Any], api_key: str, timeout_ms: int) -> tuple[str, bytes]:
     if path not in {"/html", "/spa-extract"}:
         raise AdsCrawlClientError("This operation is not available through the plugin.")
@@ -168,7 +216,7 @@ def post_json(path: str, payload: dict[str, Any], api_key: str, timeout_ms: int)
         },
         method="POST",
     )
-    transport_timeout = min(105, timeout_ms / 1000 + 15)
+    transport_timeout = timeout_ms / 1000 + 40
     opener = build_opener(_NoRedirect)
 
     try:
