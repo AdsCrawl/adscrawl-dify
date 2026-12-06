@@ -1,7 +1,7 @@
 # AdsCrawl for Dify
 
 **Author:** adscrawl  
-**Version:** 0.0.2
+**Version:** 0.0.3
 **Type:** Tool plugin
 
 Bring AdsCrawl's browser-rendered page extraction into Dify workflows and agents.
@@ -35,7 +35,7 @@ These tools fetch user-provided URLs through AdsCrawl's browser service. Only co
 
 ## API update and source installation
 
-Use version 0.0.2 or newer for the capture options below. Install the versioned `.difypkg` from [GitHub Releases](https://github.com/AdsCrawl/adscrawl-dify/releases), or build it with the official Dify plugin CLI (`dify plugin package .`) and install through Dify's local plugin upload. Marketplace availability is subject to Dify review; check the displayed version before installing.
+Use version 0.0.3 or newer for the capture options below. Install the versioned `.difypkg` from [GitHub Releases](https://github.com/AdsCrawl/adscrawl-dify/releases), or build it with the official Dify plugin CLI (`dify plugin package .`) and install through Dify's local plugin upload. Marketplace availability is subject to Dify review; check the displayed version before installing.
 
 Render Page now accepts `formats_json`, a JSON array such as `["markdown", {"type":"json","prompt":"Extract product names","schema":{"type":"object"}}]`. When supplied, it replaces `content_mode` in the request; the API never receives both fields. The JSON tool message contains the entire output envelope under `result`. A screenshot format returns a public image URL, not downloaded bytes.
 
@@ -49,3 +49,7 @@ python -m unittest discover -s tests -v
 ```
 
 Tests use mocked responses and do not call AdsCrawl.
+
+### 0.0.3 marketplace metadata
+
+Adds the required `search` and `rag` marketplace tags. Runtime behavior is unchanged from 0.0.2. Earlier packages remain available in GitHub Releases.
